@@ -1,0 +1,7 @@
+1.  using this master file, SAVE AS current month (do not change anything in this file)
+2. open prior month's recon file, copy current month pivot file and past into current month's PMP tab
+*be sure to select ALL (using CTRL+A) and paste as VALUE
+3. Copy and paste current month data to Master Data tab A-J, L-R.  Make sure to use all accurate columns not to override Vlookup.
+4. After copy and paste, make sure there are no N/A items in Columns S & T.
+5. Update header on Current Month Pivot & REFRESH
+6. Make sure all data is accurate from current month and previous month.
