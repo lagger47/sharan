@@ -1,0 +1,105 @@
+Sub MX()
+    Dim ws As Worksheet, newWb As Workbook, wsData As Worksheet, wsResume As Worksheet
+    Dim ultFila As Long, ultCol As Long, i As Long
+    Dim dict As Object, rngFiltro As Range, key As Variant
+    Dim cuenta As String, businessArea As String, rutaGuardado As String, nombreArchivo As String
+    
+    ' Variables para Tabla Dinámica
+    Dim pc As PivotCache, pt As PivotTable
+    
+    ' Optimizar la velocidad de la macro desactivando parpadeos y alertas
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+    
+    rutaGuardado = ThisWorkbook.Path & "\"
+    On Error Resume Next
+    Set ws = ThisWorkbook.Sheets("MX")
+    On Error GoTo 0
+    
+    If ws Is Nothing Then
+        MsgBox "No se encontró la pestaña 'MX'.", vbExclamation
+        Exit Sub
+    End If
+    
+    If ws.AutoFilterMode Then ws.AutoFilterMode = False
+    ultFila = ws.Cells(ws.Rows.Count, "A").End(xlUp).Row
+    ultCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+    Set rngFiltro = ws.Range(ws.Cells(1, 1), ws.Cells(ultFila, ultCol))
+    
+    ' Diccionario para obtener las combinaciones únicas de Cuenta y Área
+    Set dict = CreateObject("Scripting.Dictionary")
+    For i = 2 To ultFila
+        cuenta = CStr(ws.Cells(i, 1).Value)
+        businessArea = CStr(ws.Cells(i, 12).Value)
+        If cuenta <> "" Then dict(cuenta & "|" & businessArea) = 1
+    Next i
+    
+    ' Ciclo principal para crear los libros
+    For Each key In dict.Keys
+        cuenta = Split(key, "|")(0)
+        businessArea = Split(key, "|")(1)
+        
+        rngFiltro.AutoFilter Field:=1, Criteria1:=cuenta
+        rngFiltro.AutoFilter Field:=12, Criteria1:=businessArea
+        
+        If ws.Range("A1:A" & ultFila).SpecialCells(xlCellTypeVisible).Count > 1 Then
+            Set newWb = Workbooks.Add
+            Set wsData = newWb.Sheets(1)
+            wsData.Name = "DATA"
+            
+            ' Copiar y pegar datos filtrados
+            rngFiltro.SpecialCells(xlCellTypeVisible).Copy
+            wsData.Range("A1").PasteSpecial Paste:=xlPasteAll
+            wsData.Columns.AutoFit
+            
+            ' Crear pestaña RESUME
+            Set wsResume = newWb.Sheets.Add(After:=wsData)
+            wsResume.Name = "RESUME"
+            
+            ' Generar la Tabla Dinámica
+            On Error Resume Next
+            Set pc = newWb.PivotCaches.Create(SourceType:=xlDatabase, SourceData:=wsData.UsedRange)
+            Set pt = pc.CreatePivotTable(TableDestination:=wsResume.Range("A3"), TableName:="PivotResume")
+            
+            If Not pt Is Nothing Then
+                With pt
+                    ' 1. Primero asignamos el campo Status a las filas
+                    With .PivotFields("Status")
+                        .Orientation = xlRowField
+                        .Position = 1
+                    End With
+                    
+                    ' 2. Configurar la segunda columna (Valores): suma, nombre "Amount in USD" y formato Currency
+                    With .PivotFields("Amount in doc. curr.")
+                        .Orientation = xlDataField
+                        .Function = xlSum
+                        .Caption = "Amount in USD"
+                        .NumberFormat = "$#,##0.00"
+                    End With
+                    
+                    ' 3. Ahora que la tabla ya tiene estructura, cambiamos el título del encabezado de filas
+                    .CompactRowLineCaption = "Status"
+                    
+                    ' Aplicar diseño limpio de tabla dinámica
+                    .TableStyle2 = "PivotStyleMedium9"
+                End With
+                
+                ' 4. Aseguramiento absoluto: Sobrescribir la celda del encabezado por si Excel bloquea la propiedad interna
+                wsResume.Range("A3").Value = "Status"
+            End If
+            On Error GoTo 0
+            
+            ' Guardar con la estructura requerida
+            nombreArchivo = "statement " & cuenta & " " & businessArea & ".xlsx"
+            newWb.SaveAs Filename:=rutaGuardado & nombreArchivo, FileFormat:=xlOpenXMLWorkbook
+            newWb.Close SaveChanges:=False
+        End If
+    Next key
+    
+    ' Limpiar filtros del archivo base y reestablecer Excel
+    ws.AutoFilterMode = False
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    
+    MsgBox "¡Todo listo! Archivos generados en:" & vbCrLf & rutaGuardado, vbInformation
+End Sub
