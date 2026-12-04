@@ -1,0 +1,135 @@
+Sub USA()
+    Dim wsUSA As Worksheet
+    Dim rngFiltro As Range
+    Dim ultimaFila As Long
+    Dim dictCuentas As Object
+    Dim celdaCuenta As Range
+    Dim llaveCuenta As Variant
+    Dim nuevoLibro As Workbook
+    Dim wsData As Worksheet
+    Dim wsResume As Worksheet
+    Dim rutaGuardado As String
+    
+    ' Variables para la Tabla Dinámica
+    Dim pc As PivotCache
+    Dim pt As PivotTable
+    Dim rngSource As Range
+    
+    ' Definir la hoja de trabajo "USA"
+    On Error Resume Next
+    Set wsUSA = ThisWorkbook.Sheets("USA")
+    On Error GoTo 0
+    
+    If wsUSA Is Nothing Then
+        MsgBox "No se encontró una pestaña llamada 'USA'. Por favor verifica el nombre.", vbExclamation
+        Exit Sub
+    End If
+    
+    ' Obtener la ruta donde se guardarán los nuevos archivos
+    rutaGuardado = ThisWorkbook.Path & "\"
+    If rutaGuardado = "\" Then
+        MsgBox "Por favor, guarda este archivo de Excel en una carpeta antes de ejecutar la macro.", vbExclamation
+        Exit Sub
+    End If
+
+    ' Encontrar la última fila con datos en la columna A
+    ultimaFila = wsUSA.Cells(wsUSA.Rows.Count, "A").End(xlUp).Row
+    
+    ' Usar un Diccionario para obtener los números de cuenta únicos
+    Set dictCuentas = CreateObject("Scripting.Dictionary")
+    
+    For Each celdaCuenta In wsUSA.Range("A2:A" & ultimaFila)
+        If Not IsEmpty(celdaCuenta.Value) Then
+            If Not dictCuentas.Exists(celdaCuenta.Value) Then
+                dictCuentas.Add celdaCuenta.Value, 1
+            End If
+        End If
+    Next celdaCuenta
+
+    ' Optimizar el rendimiento apagando la actualización de pantalla y alertas
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+    Application.Calculation = xlCalculationManual
+
+    ' Asegurarse de que no haya filtros aplicados previamente
+    If wsUSA.AutoFilterMode Then wsUSA.AutoFilterMode = False
+    
+    ' Definir el rango completo de los datos a filtrar
+    Set rngFiltro = wsUSA.Range("A1").CurrentRegion
+    
+    ' Iterar a través de cada número de cuenta único
+    For Each llaveCuenta In dictCuentas.Keys
+        
+        ' Aplicar filtro en la Columna A (Campo 1)
+        rngFiltro.AutoFilter Field:=1, Criteria1:=llaveCuenta
+        
+        ' Crear un nuevo libro de Excel con una sola hoja por defecto
+        Set nuevoLibro = Workbooks.Add(xlWBATWorksheet)
+        
+        ' Renombrar la pestaña por defecto a "DATA"
+        Set wsData = nuevoLibro.Sheets(1)
+        wsData.Name = "DATA"
+        
+        ' Copiar celdas visibles y pegarlas en la pestaña "DATA"
+        rngFiltro.SpecialCells(xlCellTypeVisible).Copy
+        wsData.Range("A1").PasteSpecial Paste:=xlPasteAll
+        wsData.Columns.AutoFit
+        
+        ' Crear una pestaña nueva llamada "RESUME" colocada al principio
+        Set wsResume = nuevoLibro.Sheets.Add(Before:=wsData)
+        wsResume.Name = "RESUME"
+        
+        ' Definir el rango de los datos copiados para la tabla dinámica
+        Set rngSource = wsData.Range("A1").CurrentRegion
+        
+        ' Crear la Tabla Dinámica en la pestaña "RESUME"
+        On Error Resume Next
+        Set pc = nuevoLibro.PivotCaches.Create(SourceType:=xlDatabase, SourceData:=rngSource)
+        Set pt = pc.CreatePivotTable(TableDestination:=wsResume.Range("A3"), TableName:="PivotStatement")
+        
+        If Not pt Is Nothing Then
+            ' 1. Renombrar el encabezado de la primera columna (Filas) a "Status"
+            pt.CompactLayoutRowHeader = "Status"
+            
+            ' Configurar Filas: Agregar campo "Status"
+            With pt.PivotFields("Status")
+                .Orientation = xlRowField
+                .Position = 1
+            End With
+            
+            ' 2. Configurar Valores y renombrar la segunda columna a "Amount in USD"
+            With pt.PivotFields("Amount in doc. curr.")
+                .Orientation = xlDataField
+                .Function = xlSum
+                .Name = "Amount in USD"
+                .NumberFormat = "$#,##0.00"
+            End With
+            
+            ' Configurar totales generales
+            pt.RowGrand = True
+            pt.ColumnGrand = True
+        End If
+        On Error GoTo 0
+        
+        ' Seleccionar la celda A1 de la pestaña RESUME para la presentación
+        wsResume.Activate
+        wsResume.Range("A1").Select
+        
+        ' Guardar el nuevo libro con el formato "statement [Account]"
+        nuevoLibro.SaveAs Filename:=rutaGuardado & "statement " & llaveCuenta & ".xlsx", FileFormat:=xlOpenXMLWorkbook
+        
+        ' Cerrar el libro guardado
+        nuevoLibro.Close SaveChanges:=False
+        
+    Next llaveCuenta
+
+    ' Quitar los filtros de la pestaña original al terminar
+    wsUSA.AutoFilterMode = False
+
+    ' Restaurar configuraciones habituales de Excel
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    Application.Calculation = xlCalculationAutomatic
+
+    MsgBox "¡Todo listo! Archivos generados en:" & vbCrLf & rutaGuardado, vbInformation
+End Sub
