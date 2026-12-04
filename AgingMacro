@@ -1,0 +1,78 @@
+Sub EnviarCorreosMasivosTD()
+    Dim OutlookApp As Object, OutlookMail As Object
+    Dim Fila As Integer, Hoja As Worksheet
+    Dim WBAnexo As Workbook
+    Dim rutaImagen As String, rutaArchivo As String, tablaHTML As String
+    
+    Set Hoja = Sheets("Macro")
+    Set OutlookApp = CreateObject("Outlook.Application")
+    rutaImagen = "D:\Users\forcem37\OneDrive - Tenneco Inc\AWS Workspace\MARTHA RESPALDO\GENPACT\MANAGEMENT\MACROS\Edos cta\image.jpg"
+    
+    Application.ScreenUpdating = False 'Para que no se vea cómo se abren los archivos
+    
+    For Fila = 2 To Hoja.Cells(Hoja.Rows.Count, "A").End(xlUp).Row
+        rutaArchivo = Hoja.Cells(Fila, 4).Value 'Columna D
+        
+        '--- EXTRAER TABLA DEL ARCHIVO ANEXO ---
+        Set WBAnexo = Workbooks.Open(rutaArchivo, ReadOnly:=True)
+        On Error Resume Next
+        'Intentamos obtener la tabla de la hoja "Resumen" del archivo que acabamos de abrir
+        tablaHTML = RangetoHTML(WBAnexo.Sheets("RESUME").PivotTables(1).TableRange1)
+        On Error GoTo 0
+        WBAnexo.Close SaveChanges:=False
+        '---------------------------------------
+
+        Set OutlookMail = OutlookApp.CreateItem(0)
+        With OutlookMail
+            .To = Hoja.Cells(Fila, 1).Value
+            .CC = Hoja.Cells(Fila, 2).Value
+            .Subject = Hoja.Cells(Fila, 3).Value
+            
+            'Cuerpo del correo con la tabla insertada
+            .HTMLBody = "Good day AP Team,<br><br>" & _
+                    "Attached you will find statement with open invoices.<br>" & _
+                    "Please confirm payment date for each one<br><br>" & _
+                    "<b>Summary:</b><br>" & tablaHTML & "<br><br>" & _
+                    "Don´t forget to send remittance advise for each payment to:<br><br>" & _
+                    "AR Account analyst: martha.forcelledo-ext@tenneco.com <br><br>" & _
+                    "Mexico Tenneco payments: Mailbox CFS Mexico AR Mailbox.CFSMexicoAR@tenneco.com <br><br>" & _
+                    "USA Tenneco payments: CFSAccountsReceivable CFS.Accounts.Receivable@tenneco.com <br><br>" & _
+                    "Martha Forcelledo<br>" & _
+                    "Account Receivable Manager<br>" & _
+                    "A Tenneco Group Company <br> <img src='cid:image.jpg'>"
+            
+            .Attachments.Add rutaImagen, 1, 0, "image.jpg"
+            .Attachments.Add rutaArchivo
+            .Send 'Cambiar a .Send para enviar directo
+        End With
+        Set OutlookMail = Nothing
+    Next Fila
+    
+    Application.ScreenUpdating = True
+    Set OutlookApp = Nothing
+End Sub
+
+'Función para convertir el rango a HTML (Indispensable para mantener el formato)
+Function RangetoHTML(rng As Range)
+    Dim fso As Object, ts As Object, TempFile As String, TempWB As Workbook
+    TempFile = Environ$("temp") & "\" & Format(Now, "dd-mm-yy h-mm-ss") & ".htm"
+    rng.Copy
+    Set TempWB = Workbooks.Add(1)
+    With TempWB.Sheets(1)
+        .Cells(1).PasteSpecial Paste:=8
+        .Cells(1).PasteSpecial xlPasteValues, , False, False
+        .Cells(1).PasteSpecial xlPasteFormats, , False, False
+        Application.CutCopyMode = False
+    End With
+    With TempWB.PublishObjects.Add(xlSourceRange, TempFile, TempWB.Sheets(1).Name, TempWB.Sheets(1).UsedRange.Address, 0)
+        .Publish (True)
+    End With
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    Set ts = fso.GetFile(TempFile).OpenAsTextStream(1, -2)
+    RangetoHTML = ts.ReadAll
+    ts.Close
+    RangetoHTML = Replace(RangetoHTML, "align=center x:publishsource=", "align=left x:publishsource=")
+    TempWB.Close False
+    Kill TempFile
+End Function
+
