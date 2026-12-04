@@ -1,0 +1,11 @@
+copy and pasted pivot data as special 123 and added columns for past dues/total due for both months																	
+																	
+						 Adj Period											
+Cust Num	Grupo	CustName	Entidad #	Entity	Analyst	1-30	31-60	60-90	91-120	120+	Curr	Total due (September)	Past due (September)	Total due (August)	Past due (August)	31+ August	
+9098	J&R METALSAND ALLOYS S DE R	J&R METALS AND ALLOYS S DE R	9000	FOMOSA	Plant						 43,078.72 	 43,078.72 	 -   	 -   	 -   	 -   	
+23000-00	CATERPILLAR	CATERPILLAR INC.	9500	Aguas Holdings	Diego Bravo	 41,986.77 	 187,939.27 	 127,606.75 	 93,098.12 	 947,672.98 	 3,396,726.34 	 4,795,030.23 	 1,398,304 	 4,795,030.23 	 1,398,303.89 	 1,356,317 	
+23001-00	CATERPILLAR	CATERPILLAR INDIA PRIVATE LI	9500	Aguas Holdings	Diego Bravo	 38,034.36 	 96.00 	 37,044.00 			 288,650.25 	 363,824.61 	 75,174 	 363,824.61 	 75,174.36 	 37,140 	
+24004-00	Daimler	DAIMLER PURCHASING COORDINAT	9500	Aguas Holdings	Maria López	 (60,263.20)	 20,122.56 			 222,771.54 	 2,893,432.08 	 3,076,062.98 	 182,631 	 3,076,062.98 	 182,630.90 	 242,894 	
+25000-00	HYUNDAI	HYUNDAI MOTOR MANUFACTURING				 215,828 		 8,006 	 6,489 	 525,225 	 952,675 	 1,708,224 	 755,548 	 1,708,223.61 	 755,548.35 	 539,721 	
+35001-00	GM	GENERAL MOTORS DE MEXICO S.	9000	FOMOSA	Andres Vazquez					 2,406.88 		 2,406.88 	 2,406.88 	 2,406.88 	 2,406.88 	 2,407 	
+			9600	Aguas DC	Andres Vazquez	 23,083.79 	 94,391.62 	 46,592.18 			 3,305,157.06 	 3,469,224.64 	 164,068 	 3,824,167.49 	 (5,390.00)	 140,984 	
